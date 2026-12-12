@@ -12,7 +12,7 @@ function validateReview(name,text,rating,clientId){
  if(!Number.isInteger(rating)||rating<1||rating>5)return "انتخاب امتیاز یک تا پنج ستاره الزامی است.";
  return null;
 }
-async function getRecentReviews(kv){const listing=await kv.list({prefix:"review:",limit:1000});const keys=listing.keys.slice().sort((a,b)=>b.name.localeCompare(a.name)).slice(0,100);const values=await Promise.all(keys.map(k=>kv.get(k.name,"json")));return values.filter(Boolean).sort((a,b)=>Number(b.createdAt)-Number(a.createdAt)).slice(0,100);}
+async function getRecentReviews(kv){const listing=await kv.list({prefix:"review:",limit:1000});const keys=listing.keys.slice().sort((a,b)=>b.name.localeCompare(a.name)).slice(0,120);const values=await Promise.all(keys.map(k=>kv.get(k.name,"json")));return values.filter(Boolean).sort((a,b)=>Number(b.createdAt)-Number(a.createdAt)).slice(0,120);}
 async function handleReviews(request,env,origin){
  if(request.method!=="GET"&&request.method!=="POST")return json({error:"روش درخواست پشتیبانی نمی‌شود."},405,origin);
  if(!env.REVIEWS_KV)return json({error:"فضای KV متصل نیست؛ متغیر REVIEWS_KV را به Worker وصل کنید."},503,origin);
@@ -27,7 +27,7 @@ async function handleReviews(request,env,origin){
   const markerKey="client:"+clientId;if(await kv.get(markerKey,"json"))return json({error:"از این مرورگر قبلاً نظر ثبت شده است."},409,origin);
   const createdAt=Date.now(),id=crypto.randomUUID(),review={id,name,text,rating,createdAt},reviewKey="review:"+String(createdAt).padStart(13,"0")+":"+id;
   await kv.put(reviewKey,JSON.stringify(review));await kv.put(markerKey,JSON.stringify({reviewId:id,createdAt}),{expirationTtl:31536000});
-  const recent=await kv.list({prefix:"review:",limit:1000});if(recent.keys.length>100){const oldest=recent.keys.sort((a,b)=>a.name.localeCompare(b.name)).slice(0,recent.keys.length-100);await Promise.all(oldest.map(k=>kv.delete(k.name)));}
+  const recent=await kv.list({prefix:"review:",limit:1000});if(recent.keys.length>120){const oldest=recent.keys.sort((a,b)=>a.name.localeCompare(b.name)).slice(0,recent.keys.length-120);await Promise.all(oldest.map(k=>kv.delete(k.name)));}
   return json({review},201,origin);
  }catch{return json({error:"ذخیره‌سازی نظر موقتاً در دسترس نیست. دوباره امتحان کنید."},500,origin);}
 }
