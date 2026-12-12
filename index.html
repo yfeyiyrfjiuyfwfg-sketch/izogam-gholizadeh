@@ -1046,22 +1046,66 @@ let reviewClientId;try{reviewClientId=localStorage.getItem(reviewClientKey);if(!
 const starButtons=$$('#starPick button'),reviewNameInput=$('#reviewName'),reviewTextInput=$('#reviewText'),starGroup=$('#starPick'),ratingField=$('.ratingField');
 function setRating(n){rating=n;starButtons.forEach(b=>{const chosen=Number(b.dataset.star)<=n;b.classList.toggle('chosen',chosen);b.setAttribute('aria-pressed',String(Number(b.dataset.star)===n))});$('#ratingHelp').textContent=n?'امتیاز انتخاب‌شده: '+n+' از ۵':'یک تا پنج ستاره انتخاب کنید.';starGroup.setAttribute('aria-invalid',String(!(n>=1&&n<=5)));renderReviewErrors(false)}
 starButtons.forEach(b=>b.addEventListener('click',()=>{starGroup.dataset.touched='true';setRating(Number(b.dataset.star))}));setRating(0);
-function openReviewModal(){if(reviewMode!=='cloud'){toast('سرویس ثبت نظر در دسترس نیست؛ آدرس Worker و اتصال KV را بررسی کنید.');return}if(isReviewed()){toast('از این مرورگر قبلاً نظر ثبت شده است.');return}reviewModal.classList.add('show');reviewModal.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';setTimeout(()=>$('#reviewName').focus({preventScroll:true}),80)}
+function openReviewModal(){if(reviewMode!=='cloud'){toast('سرویس ثبت نظر در دسترس نیست؛ اتصال Google Sheets را بررسی کنید.');return}if(isReviewed()){toast('از این مرورگر قبلاً نظر ثبت شده است.');return}reviewModal.classList.add('show');reviewModal.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';setTimeout(()=>$('#reviewName').focus({preventScroll:true}),80)}
 function closeReviewModal(){reviewModal.classList.remove('show');reviewModal.setAttribute('aria-hidden','true');document.body.style.overflow='';reviewForm.reset();reviewForm.dataset.submitted='false';delete reviewNameInput.dataset.touched;delete reviewTextInput.dataset.touched;delete starGroup.dataset.touched;$('#reviewWebsite').value='';setRating(0);renderReviewErrors(false)}
 toggleReview.addEventListener('click',openReviewModal);$('#closeReview').addEventListener('click',closeReviewModal);$('#cancelReview').addEventListener('click',closeReviewModal);reviewModal.addEventListener('click',e=>{if(e.target===reviewModal)closeReviewModal()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&reviewModal.classList.contains('show'))closeReviewModal()});
 function safeText(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function cleanStoredReviews(list){return (Array.isArray(list)?list:[]).filter(x=>x&&typeof x.name==='string'&&typeof x.text==='string'&&Number(x.rating)>=1&&Number(x.rating)<=5).map(x=>({id:String(x.id||x.createdAt||Date.now()),name:x.name.trim().slice(0,60),text:x.text.trim().slice(0,700),rating:Number(x.rating),createdAt:Number(x.createdAt)||Date.now()})).sort((a,b)=>b.createdAt-a.createdAt).slice(0,100)}
+function cleanStoredReviews(list){return (Array.isArray(list)?list:[]).filter(x=>x&&typeof x.name==='string'&&typeof x.text==='string'&&Number(x.rating)>=1&&Number(x.rating)<=5).map(x=>({id:String(x.id||x.createdAt||Date.now()),name:x.name.trim().slice(0,60),text:x.text.trim().slice(0,700),rating:Number(x.rating),createdAt:Number(x.createdAt)||Date.now()})).sort((a,b)=>b.createdAt-a.createdAt).slice(0,120)}
 function isReviewed(){return serverReviewed}
 function updateReviewButton(){if(reviewMode==='loading'){toggleReview.disabled=true;toggleReview.textContent='در حال بررسی…';toggleReview.setAttribute('aria-label','در حال بررسی وضعیت ثبت نظر')}else if(reviewMode!=='cloud'){toggleReview.disabled=true;toggleReview.textContent='سرویس نظرات متصل نیست';toggleReview.setAttribute('aria-label','برای ثبت نظر باید یک API سازگار با GitHub Pages متصل شود')}else if(isReviewed()){toggleReview.disabled=true;toggleReview.textContent='نظر شما ثبت شده است';toggleReview.setAttribute('aria-label','این مرورگر قبلاً نظر ثبت کرده است')}else{toggleReview.disabled=false;toggleReview.textContent='افزودن نظر';toggleReview.setAttribute('aria-label','افزودن نظر')}}
 function makeReviewCard(item){const art=document.createElement('article');art.className='reviewCard reveal visible';const initial=safeText((item.name||'م').trim().charAt(0)||'م'),stars=Math.max(1,Math.min(5,Number(item.rating)||1));const date=new Date(item.createdAt);const dateLabel=Number.isNaN(date.getTime())?'':new Intl.DateTimeFormat('fa-IR',{year:'numeric',month:'short',day:'numeric'}).format(date);art.innerHTML='<div class="reviewPerson"><div class="avatar">'+initial+'</div><div><b>'+safeText(item.name)+'</b><small>'+safeText(dateLabel)+'</small></div><div class="stars" aria-label="امتیاز '+stars+' از ۵">'+'★'.repeat(stars)+'<span style="color:#47596b">'+'★'.repeat(5-stars)+'</span></div></div><p>'+safeText(item.text).replace(/\n/g,'<br>')+'</p>';return art}
 function renderReviews(){allReviews=cleanStoredReviews(allReviews);reviewGrid.innerHTML='';if(!allReviews.length){const empty=document.createElement('p');empty.className='reviewEmpty';empty.textContent=reviewMode==='cloud'?'هنوز نظری ثبت نشده است؛ اولین نظر را شما بنویسید.':reviewMode==='loading'?'در حال بارگذاری نظرها…':'هنوز نظری ثبت نشده است؛ اولین نظر را شما بنویسید.';reviewGrid.appendChild(empty)}else{allReviews.slice(0,visibleReviewCount).forEach(item=>reviewGrid.appendChild(makeReviewCard(item)))}if(allReviews.length>visibleReviewCount){showMoreReviews.hidden=false;showMoreReviews.textContent='نمایش نظرهای بیشتر ('+(allReviews.length-visibleReviewCount)+')'}else showMoreReviews.hidden=true;updateReviewButton()}
-showMoreReviews.addEventListener('click',()=>{visibleReviewCount=Math.min(100,visibleReviewCount+3);renderReviews()});
-async function loadReviews(){const status=$('#reviewsStatus');reviewMode='loading';renderReviews();try{const res=await fetch(window.REVIEWS_API_BASE+'/api/reviews?clientId='+encodeURIComponent(reviewClientId),{method:'GET',headers:{'Accept':'application/json'},cache:'no-store'});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||'اتصال به فضای ذخیره‌سازی برقرار نشد.');if(!Array.isArray(data.reviews))throw new Error('پاسخ سرویس نظرات معتبر نیست.');reviewMode='cloud';serverReviewed=Boolean(data.hasReviewed);allReviews=cleanStoredReviews(data.reviews);status.textContent='';renderReviews()}catch(error){reviewMode='unavailable';serverReviewed=false;allReviews=[];status.textContent='اتصال به سرویس نظرات برقرار نشد؛ آدرس Worker و تنظیمات KV را بررسی کنید.';renderReviews()}}
+showMoreReviews.addEventListener('click',()=>{visibleReviewCount=Math.min(120,visibleReviewCount+3);renderReviews()});
+function getReviewsFromSheet(){
+ return new Promise((resolve,reject)=>{
+  const callback='__izogamReviews_'+Date.now()+'_'+Math.random().toString(36).slice(2);
+  const script=document.createElement('script');
+  let finished=false;
+  const cleanup=()=>{
+   if(finished)return;
+   finished=true;
+   clearTimeout(timer);
+   script.remove();
+   try{delete window[callback]}catch(_){window[callback]=undefined}
+  };
+  const timer=setTimeout(()=>{cleanup();reject(new Error('پاسخ Google Sheets دریافت نشد.'))},15000);
+  window[callback]=data=>{
+   cleanup();
+   if(!data||data.error||!Array.isArray(data.reviews)){
+    reject(new Error(data&&data.error?data.error:'پاسخ سرویس نظرات معتبر نیست.'));
+    return;
+   }
+   resolve(data);
+  };
+  script.onerror=()=>{cleanup();reject(new Error('دسترسی به Google Apps Script برقرار نشد.'))};
+  script.src=window.REVIEWS_API_BASE+'?clientId='+encodeURIComponent(reviewClientId)+'&callback='+encodeURIComponent(callback)+'&_='+Date.now();
+  document.head.appendChild(script);
+ });
+}
+async function loadReviews(){
+ const status=$('#reviewsStatus');
+ reviewMode='loading';
+ renderReviews();
+ try{
+  const data=await getReviewsFromSheet();
+  reviewMode='cloud';
+  serverReviewed=Boolean(data.hasReviewed);
+  allReviews=cleanStoredReviews(data.reviews);
+  status.textContent='';
+  renderReviews();
+ }catch(error){
+  reviewMode='unavailable';
+  serverReviewed=false;
+  allReviews=[];
+  status.textContent='اتصال به Google Sheets برقرار نشد؛ آدرس انتشار و دسترسی Web App را بررسی کنید.';
+  renderReviews();
+ }
+}
 function collectReviewErrors(){const name=reviewNameInput.value.trim(),text=reviewTextInput.value.trim(),errors={};if(name.length<3||letterCount(name)<3||distinctCount(name)<3||looksFake(name))errors.reviewName='نام معتبر وارد کنید؛ حداقل ۳ حرف واقعی لازم است و متن تکراری پذیرفته نمی‌شود.';if(rating<1||rating>5)errors.rating='برای ثبت نظر، حتماً یک تا پنج ستاره انتخاب کنید.';if(text.length<20||letterCount(text)<8||distinctCount(text)<8||looksFake(text))errors.reviewText='نظر واقعی را با حداقل ۲۰ نویسه و ۸ حرف بنویسید؛ متن کوتاه یا تکراری پذیرفته نیست.';return errors}
 function renderReviewErrors(forceAll=false){const errors=collectReviewErrors();for(const input of [reviewNameInput,reviewTextInput]){const id=input.id,field=input.closest('.field'),errorEl=$('#'+id+'Error'),show=forceAll||reviewForm.dataset.submitted==='true'||input.dataset.touched==='true',message=show?(errors[id]||''):'';errorEl.textContent=message;errorEl.classList.toggle('show',Boolean(message));field.classList.toggle('has-error',Boolean(message));input.setAttribute('aria-invalid',String(Boolean(message)));input.setCustomValidity(errors[id]||'')}const showRating=forceAll||reviewForm.dataset.submitted==='true'||starGroup.dataset.touched==='true',ratingMessage=showRating?(errors.rating||''):'';$('#ratingError').textContent=ratingMessage;$('#ratingError').classList.toggle('show',Boolean(ratingMessage));ratingField.classList.toggle('has-error',Boolean(ratingMessage));starGroup.setAttribute('aria-invalid',String(Boolean(ratingMessage)));return errors}
 function validateReview(){reviewForm.dataset.submitted='true';const errors=renderReviewErrors(true);const firstInvalid=errors.reviewName?'reviewName':errors.rating?'rating':errors.reviewText?'reviewText':'';if(firstInvalid){const target=firstInvalid==='rating'?starButtons[0]:$('#'+firstInvalid);target.focus({preventScroll:true});target.scrollIntoView({behavior:'smooth',block:'center'});return false}return true}
 reviewNameInput.addEventListener('blur',()=>{reviewNameInput.dataset.touched='true';renderReviewErrors(false)});reviewNameInput.addEventListener('input',()=>{if(reviewNameInput.dataset.touched==='true'||reviewForm.dataset.submitted==='true')renderReviewErrors(false)});reviewTextInput.addEventListener('blur',()=>{reviewTextInput.dataset.touched='true';renderReviewErrors(false)});reviewTextInput.addEventListener('input',()=>{if(reviewTextInput.dataset.touched==='true'||reviewForm.dataset.submitted==='true')renderReviewErrors(false)});
-reviewForm.addEventListener('submit',async e=>{e.preventDefault();if(reviewSubmitting)return;if(reviewMode!=='cloud'){toast('سرویس ثبت نظر در دسترس نیست؛ آدرس Worker و اتصال KV را بررسی کنید.');return}if(isReviewed()){toast('از این مرورگر قبلاً نظر ثبت شده است.');closeReviewModal();return}const name=$('#reviewName').value.trim(),text=$('#reviewText').value.trim(),website=$('#reviewWebsite').value.trim();if(website){closeReviewModal();return}if(!validateReview()){toast('خطاهای قرمز زیر فیلدهای نظر را اصلاح کنید.');return;}const entry={clientId:reviewClientId,name,text,rating,createdAt:Date.now()};reviewSubmitting=true;const submit=$('#submitReview');submit.disabled=true;submit.textContent='در حال ثبت…';try{const res=await fetch(window.REVIEWS_API_BASE+'/api/reviews',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({...entry,website})});const data=await res.json().catch(()=>({}));if(res.status===409){serverReviewed=true;updateReviewButton();throw new Error('از این مرورگر قبلاً نظر ثبت شده است.')}if(!res.ok)throw new Error(data.error||'ثبت نظر انجام نشد؛ دوباره تلاش کنید.');serverReviewed=true;const saved=data.review||entry;allReviews=cleanStoredReviews([saved,...allReviews]);visibleReviewCount=3;renderReviews();closeReviewModal();toast('نظر شما در فضای مشترک سایت ثبت شد و برای همه نمایش داده می‌شود.');$('#reviews').scrollIntoView({behavior:'smooth',block:'start'})}catch(err){toast(err.message||'ثبت نظر ناموفق بود.')}finally{reviewSubmitting=false;submit.disabled=false;submit.textContent='ثبت نظر'}});
+reviewForm.addEventListener('submit',async e=>{e.preventDefault();if(reviewSubmitting)return;if(reviewMode!=='cloud'){toast('سرویس ثبت نظر در دسترس نیست؛ اتصال Google Sheets را بررسی کنید.');return}if(isReviewed()){toast('از این مرورگر قبلاً نظر ثبت شده است.');closeReviewModal();return}const name=$('#reviewName').value.trim(),text=$('#reviewText').value.trim(),website=$('#reviewWebsite').value.trim();if(website){closeReviewModal();return}if(!validateReview()){toast('خطاهای قرمز زیر فیلدهای نظر را اصلاح کنید.');return;}const entry={clientId:reviewClientId,name,text,rating,createdAt:Date.now()};reviewSubmitting=true;const submit=$('#submitReview');submit.disabled=true;submit.textContent='در حال ثبت…';try{await fetch(window.REVIEWS_API_BASE,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...entry,website})});let data=null;for(let attempt=0;attempt<5;attempt++){if(attempt)await new Promise(resolve=>setTimeout(resolve,900));data=await getReviewsFromSheet();if(data.hasReviewed)break;}if(!data||!data.hasReviewed)throw new Error('ثبت نظر تأیید نشد؛ اتصال اینترنت را بررسی و دوباره تلاش کنید.');serverReviewed=true;allReviews=cleanStoredReviews(data.reviews);visibleReviewCount=3;renderReviews();closeReviewModal();toast('نظر شما ثبت شد و برای همه نمایش داده می‌شود.');$('#reviews').scrollIntoView({behavior:'smooth',block:'start'})}catch(err){toast(err.message||'ثبت نظر ناموفق بود.')}finally{reviewSubmitting=false;submit.disabled=false;submit.textContent='ثبت نظر'}});
 loadReviews();
 })();
 
