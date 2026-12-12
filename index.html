@@ -1097,7 +1097,9 @@ async function loadReviews(){
   reviewMode='unavailable';
   serverReviewed=false;
   allReviews=[];
-  status.textContent='اتصال به Google Sheets برقرار نشد؛ آدرس انتشار و دسترسی Web App را بررسی کنید.';
+  const detail=error&&error.message?error.message:String(error||'خطای ناشناخته');
+  console.error('Izogam reviews connection error:',error);
+  status.textContent='خطای اتصال به Google Sheets: '+detail;
   renderReviews();
  }
 }
