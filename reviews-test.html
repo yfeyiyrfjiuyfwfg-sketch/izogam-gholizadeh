@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>آزمایش اتصال نظرات ایزوگام</title>
+<style>
+body{font-family:Tahoma,Arial,sans-serif;background:#071522;color:#fff;padding:24px;line-height:2}
+main{max-width:680px;margin:40px auto;background:#10263a;padding:24px;border-radius:16px}
+#result{padding:14px;border-radius:10px;background:#1c3145;white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h2>آزمایش اتصال Google Sheets</h2>
+<p>این صفحه فقط بررسی می‌کند مرورگر می‌تواند پاسخ Google Apps Script را به‌عنوان اسکریپت از داخل سایت بارگذاری کند یا نه.</p>
+<div id="result">در حال آزمایش…</div>
+</main>
+<script>
+(function(){
+ const result=document.getElementById('result');
+ const callback='izogamProbe';
+ let finished=false;
+ const script=document.createElement('script');
+ const timer=setTimeout(function(){
+  if(finished)return;
+  finished=true;
+  result.textContent='خطا: تا ۱۵ ثانیه پاسخی دریافت نشد.\nآدرس: '+script.src;
+  script.remove();
+  try{delete window[callback]}catch(_){}
+ },15000);
+ window[callback]=function(data){
+  if(finished)return;
+  finished=true;
+  clearTimeout(timer);
+  script.remove();
+  try{delete window[callback]}catch(_){}
+  result.textContent='موفق ✅\nGoogle Apps Script از داخل صفحه سایت قابل بارگذاری است.\nپاسخ: '+JSON.stringify(data);
+ };
+ script.onerror=function(){
+  if(finished)return;
+  finished=true;
+  clearTimeout(timer);
+  result.textContent='بارگذاری اسکریپت ناموفق شد ❌\nاین خطا قبل از رسیدن پاسخ رخ داده است.\nآدرس: '+script.src;
+  try{delete window[callback]}catch(_){}
+ };
+ script.src='https://script.google.com/macros/s/AKfycbw_UMKiMvo0UOoDjq_js_0LTssCGScRZHmJ0gtJbCIbJXDT8DKTwnYXQksI8yVKgZw/exec?callback='+callback+'&_='+Date.now();
+ document.head.appendChild(script);
+})();
+</script>
+</body>
+</html>
