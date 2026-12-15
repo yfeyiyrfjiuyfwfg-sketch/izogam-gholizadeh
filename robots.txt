@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://izogam-gholizadeh.ir/sitemap.xml
